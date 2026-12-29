@@ -34,12 +34,43 @@
 <button id="add" type="button">＋ Tambah part</button>
 </section>
 <section><h2><b>03</b> Foto bukti serah terima produksi *</h2>
-<p>Satu foto untuk seluruh part pada catatan ini.</p>
-<label>Ambil atau pilih foto<input type="file" id="file" required accept="image/*"></label><img hidden id="preview" alt="Foto bukti serah terima produksi">
+<p>Satu foto untuk seluruh part. Ukuran otomatis diperkecil hingga maksimal 120 KB.</p>
+<label>Ambil atau pilih foto<input type="file" id="file" required accept="image/*"></label><p role="status" class="ok" id="proofInfo" hidden></p><img hidden id="preview" alt="Foto bukti serah terima produksi">
 <p>Pastikan data benar sebelum mengirim. Hanya SPV yang dapat melihat dan mengoreksi catatan.</p><p id="result" role="alert"></p>
 <button id="send" disabled>Simpan catatan</button></section></form>
 </div><p style="text-align:center"><a href="https://partlog.nardyace.workers.dev/">Buka aplikasi langsung ↗</a></p></main>
 <script>
+function jpegBytes(data){
+ return (data.length-23)*3/4-(data.endsWith('==')?2:data.endsWith('=')?1:0)
+}
+function compressProof(img){
+ const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d')
+ if(!ctx||!img.naturalWidth||!img.naturalHeight)throw Error()
+ const longest=Math.max(img.naturalWidth,img.naturalHeight)
+ let last=0
+ for(const limit of [1120,960,800,640,480,360]){
+  const size=Math.min(longest,limit)
+  if(last===size)continue
+  last=size
+  const scale=size/longest
+  canvas.width=Math.max(1,Math.round(img.naturalWidth*scale))
+  canvas.height=Math.max(1,Math.round(img.naturalHeight*scale))
+  ctx.imageSmoothingQuality='high'
+  ctx.fillStyle='white'
+  ctx.fillRect(0,0,canvas.width,canvas.height)
+  ctx.drawImage(img,0,0,canvas.width,canvas.height)
+  for(const quality of [.78,.70,.61,.52]){
+   const data=canvas.toDataURL('image/jpeg',quality)
+   if(!data.startsWith('data:image/jpeg;base64,')||data.length<=23)throw Error()
+   if(jpegBytes(data)<=120000)return data
+  }
+ }
+ throw Error()
+}
+function proofInfo(data){
+ return 'Foto siap disimpan · '+Math.ceil(jpegBytes(data)/1000)+' KB. Periksa keterbacaan bukti sebelum menyimpan.'
+}
+
 const $=id=>document.getElementById(id),form=$('form'),file=$('file'),send=$('send'),preview=$('preview'),result=$('result'),url='https://partlog.nardyace.workers.dev/api/log'
 let id=crypto.randomUUID(),upload=''
 const parts=$('parts')
@@ -68,7 +99,7 @@ fetch(url+'?public=1',{cache:'no-store',credentials:'omit'}).then(r=>r.json()).t
  $('connection').className='ok'
 }).catch(()=>{$('connection').textContent='Koneksi ke Cloudflare belum terkonfirmasi. Periksa jaringan dan muat ulang.'})
 function closeGate(){
- clearTimeout(timer);session='';form.reset();dates();preview.hidden=true;preview.removeAttribute('src');upload='';id=crypto.randomUUID()
+ clearTimeout(timer);session='';form.reset();dates();preview.hidden=true;$('proofInfo').hidden=true;preview.removeAttribute('src');upload='';id=crypto.randomUUID()
  send.disabled=true;result.textContent='';$('success').hidden=true;$('work').hidden=true;$('gate').hidden=false;$('err').textContent=''
 }
 function post(action,data){return fetch(url+action,{method:'POST',credentials:'omit',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify(data)})}
@@ -87,10 +118,10 @@ $('gate').onsubmit=async e=>{
 $('out').onclick=()=>{post('?logout=1',{session}).catch(()=>{});closeGate()}
 window.addEventListener('pagehide',closeGate)
 file.onchange=async()=>{
- send.disabled=true;upload='';preview.hidden=true;result.textContent=''
+ send.disabled=true;upload='';preview.hidden=true;$('proofInfo').hidden=true;result.textContent=''
  const f=file.files[0];if(!f)return
  file.disabled=true;const src=URL.createObjectURL(f)
- try{const img=new Image();img.src=src;await img.decode();const scale=Math.min(1,1120/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(img.width*scale));c.height=Math.max(1,Math.round(img.height*scale));const ctx=c.getContext('2d');ctx.fillStyle='white';ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(img,0,0,c.width,c.height);for(const quality of [.78,.68,.56,.44,.32,.22]){upload=c.toDataURL('image/jpeg',quality);if(upload.length<=340000)break}if(upload.length>340000)throw Error();preview.src=upload;preview.hidden=false;send.disabled=false}
+ try{const img=new Image();img.src=src;await img.decode();upload=compressProof(img);$('proofInfo').textContent=proofInfo(upload);$('proofInfo').hidden=false;preview.src=upload;preview.hidden=false;send.disabled=false}
  catch{upload='';result.textContent='Foto tidak terbaca atau terlalu besar. Pilih foto lain.'}
  finally{file.disabled=false;URL.revokeObjectURL(src)}
 }
@@ -105,7 +136,7 @@ form.onsubmit=async e=>{
  if(res.status===401){closeGate();$('err').textContent='Sesi berakhir. Silakan masuk kembali.';return}
  if(!res.ok){result.textContent=res.status===409?'Nomor catatan sudah ada. Hubungi SPV untuk memastikan data tersimpan.':res.status===400?'Periksa tanggal, line, Root Cause, nama dan jumlah part.':'Gagal menyimpan. Periksa foto dan koneksi.';return}
  if(!(await res.json()).saved)throw Error()
- form.reset();dates();preview.hidden=true;preview.removeAttribute('src');upload='';id=crypto.randomUUID();result.textContent='';$('success').hidden=false;scrollTo(0,0)
+ form.reset();dates();preview.hidden=true;$('proofInfo').hidden=true;preview.removeAttribute('src');upload='';id=crypto.randomUUID();result.textContent='';$('success').hidden=false;scrollTo(0,0)
  }catch{result.textContent='Penyimpanan belum terkonfirmasi. Coba lagi tanpa memuat ulang halaman.'}
  finally{file.disabled=false;send.disabled=!upload}
 }
