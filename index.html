@@ -7,7 +7,7 @@
 <p>Isi satu catatan untuk setiap jenis part. Kolom bertanda * wajib diisi.</p>
 <p id="state" role="status">Memeriksa koneksi…</p>
 <p id="success" hidden role="status">Catatan dan foto berhasil disimpan.</p>
-<form id="form" method="post"><section><h2><b>01</b> Lokasi dan mesin</h2><div class="grid">
+<form id="form" method="post" hidden><section><h2><b>01</b> Lokasi dan mesin</h2><div class="grid">
 <label>Tanggal *<input type="date" name="date" required></label>
 <label>Teknisi *<input name="tech" required maxlength="100" placeholder="Nama teknisi"></label>
 <label>Sektor *<select required name="sector"><option value="">Pilih sektor</option><option value="1">Sektor 1</option><option value="2">Sektor 2</option><option value="3">Sektor 3</option><option value="4">Sektor 4</option><option value="5">Sektor 5</option><option value="6">Sektor 6</option><option value="7">Sektor 7</option><option value="8">Sektor 8</option><option value="9">Sektor 9</option><option value="10">Sektor 10</option><option value="11">Sektor 11</option></select></label>
@@ -35,7 +35,16 @@ const $=id=>document.getElementById(id),form=$('form'),file=$('file'),send=$('se
 let id=crypto.randomUUID(),upload=''
 function dates(){form.elements.date.value=form.elements.date.max=new Date(Date.now()+25200000).toISOString().slice(0,10);form.elements.due.min=form.elements.date.value}
 dates();form.elements.date.onchange=()=>form.elements.due.min=form.elements.date.value
-fetch(url+'?public',{credentials:'omit'}).then(r=>r.json()).then(x=>{if(!x.ready)throw Error();$('state').textContent='● Terhubung ke PartLog';$('state').className='ok'}).catch(()=>{$('state').textContent='Koneksi belum terkonfirmasi. Gunakan tautan aplikasi langsung di bawah jika diperlukan.'})
+fetch(url+'?public',{credentials:'omit',signal:AbortSignal.timeout?.(8000)}).then(r=>r.json()).then(x=>{if(!x.ready)throw Error();form.hidden=false;$('state').textContent='● Terhubung ke PartLog';$('state').className='ok'}).catch(()=>{$('state').textContent='Langkah 1 dari 2 · Pilih lokasi mesin'
+document.querySelector('h1+p').textContent='Pilih sektor dan area, lalu lanjutkan untuk mengisi detail part dan melampirkan foto.'
+const first=form.querySelector('section')
+first.querySelector('h2').innerHTML='<b>01</b> Lokasi mesin'
+const grid=first.querySelector('.grid')
+for(const label of Array.from(grid.children))if(!['sector','area'].includes(label.firstElementChild.name))label.remove()
+form.replaceChildren(first)
+const next=document.createElement('button');next.type='submit';next.textContent='Lanjut ke formulir teknisi →'
+form.append(next);form.hidden=false
+form.onsubmit=e=>{e.preventDefault();location.href=new URL('/?input=1&'+new URLSearchParams(new FormData(form)),url).href}})
 file.onchange=async()=>{
  send.disabled=true;upload='';preview.hidden=true;result.textContent=''
  const f=file.files[0];if(!f)return
