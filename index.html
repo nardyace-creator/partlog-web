@@ -2,14 +2,14 @@
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f4f6fa;color:#13233a;font:15px system-ui,sans-serif}header{background:#122137;color:white}nav,main{max-width:820px;margin:auto;padding:20px}nav{display:flex;align-items:center;justify-content:space-between}strong{font-size:25px;letter-spacing:-1px}strong span{color:#ff883e}nav a{color:white;font-weight:600;text-decoration:none;border:1px solid #748198;border-radius:8px;padding:9px 14px;font-size:13px}small{color:#a34a14;letter-spacing:2px;font-weight:700}h1{margin:6px 0;font-size:clamp(24px,4vw,32px);letter-spacing:-1px}p{color:#50627a;line-height:1.6;margin:8px 0}section{background:white;padding:22px;border:1px solid #dde4ec;border-radius:15px;margin:17px 0}h2{font-size:18px;margin:0 0 18px}b{color:#b1490f;background:#fff0e3;padding:5px 9px;border-radius:7px;margin-right:8px;font-size:14px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}label{display:grid;gap:7px;font-weight:600;font-size:14px;min-width:0}input,select,textarea,button{width:100%;min-width:0;padding:11px;border:1px solid #ced8e4;border-radius:8px;background:white;color:inherit;font:16px system-ui}textarea{resize:vertical}button{background:#ff833e;font-weight:700;border:none;cursor:pointer;padding:15px}button:disabled{background:#dae2ed;color:#617188;cursor:default}img{width:100%;max-height:280px;object-fit:contain}a{color:#20538c}#state{font-size:13px}#result{font-weight:600;color:#ac4215}.ok{color:#08724e!important}input[type=file]{border:1px dashed #94a6be;background:#f3f7fc;font-size:14px}#success{padding:18px;background:#def6f0;border-radius:10px;color:#166653}main{padding-bottom:60px}@media(max-width:570px){.grid{grid-template-columns:1fr}section{padding:17px}main,nav{padding:16px}}
 #gate{max-width:450px;margin:5vh auto}#gate input{text-align:center;font-size:21px;letter-spacing:5px}#gate button{margin-top:16px}#gate h1{font-size:25px}#gate p{font-size:14px;margin-bottom:18px}#out{max-width:125px;padding:8px 12px;font-size:14px;background:#e2eaf5}#gate a{display:block;text-align:center;margin-top:18px;font-weight:600}#err{color:#a53522}#gate input::placeholder{letter-spacing:1px;font-size:16px}.cause{grid-column:1/-1}.partline{display:grid;gap:12px;grid-template-columns:2fr 1fr 1fr 90px;align-items:end;padding:14px 0;border-top:1px solid #dce3ed}.partline .del{background:#fff1ef;color:#992e24;padding:12px;font-size:14px}.del:disabled{opacity:.35}#add{color:#194977;background:#eef5fd;border:1px dashed #99afc7;margin-top:6px;padding:12px}@media(max-width:580px){.partline{grid-template-columns:1fr 1fr 68px;gap:8px}.partline label:first-child{grid-column:1/-1}.partline .del{padding:12px 2px}.partline select{padding:11px 4px}}</style>
-<header><nav><strong><span>⬡</span> Part<span>Log</span></strong><a href="https://partlog-maintenance-sn.fikri-0347.chatgpt.site/signin-with-chatgpt?return_to=%2F">Masuk SPV ↗</a></nav></header>
+<header><nav><strong><span>⬡</span> Part<span>Log</span></strong><a href="https://partlog-spv.nardyace.workers.dev/">Masuk SPV ↗</a></nav></header>
 <main>
-<form id="gate" method="post"><section><small>MAINTENANCE · MTC</small>
+<form id="gate" method="post"><section><small>MAINTENANCE · MTC</small><p role="status" id="connection" style="font-size:13px">Memeriksa koneksi…</p>
 <h1>Masuk sebagai teknisi</h1>
 <p>Masukkan PIN MTC untuk mencatat penggantian part dan mengunggah foto.</p>
 <label>PIN MTC<input id="pin" type="password" autocomplete="off" inputmode="numeric" pattern="[0-9]{10}" maxlength="10" minlength="10" placeholder="10 digit" required></label>
 <button id="enter">Masuk MTC</button><p role="alert" id="err"></p>
-<a href="https://partlog-maintenance-sn.fikri-0347.chatgpt.site/signin-with-chatgpt?return_to=%2F">Masuk SPV · Unduh Excel ↗</a></section></form>
+<a href="https://partlog-spv.nardyace.workers.dev/">Masuk SPV · Unduh Excel ↗</a></section></form>
 <div hidden id="work"><button type="button" id="out">Keluar</button><p></p><small>MAINTENANCE · TEKNISI</small><h1>Catat penggantian part</h1>
 <p>Tambahkan semua part untuk satu pekerjaan pada mesin yang sama. Kolom bertanda * wajib diisi.</p>
 <p id="state" role="status">Memeriksa koneksi…</p>
@@ -38,9 +38,9 @@
 <label>Ambil atau pilih foto<input type="file" id="file" required accept="image/*"></label><img hidden id="preview" alt="Foto bukti serah terima produksi">
 <p>Pastikan data benar sebelum mengirim. Hanya SPV yang dapat melihat dan mengoreksi catatan.</p><p id="result" role="alert"></p>
 <button id="send" disabled>Simpan catatan</button></section></form>
-</div><p style="text-align:center"><a href="https://partlog-maintenance-sn.fikri-0347.chatgpt.site/">Buka aplikasi langsung ↗</a></p></main>
+</div><p style="text-align:center"><a href="https://partlog.nardyace.workers.dev/">Buka aplikasi langsung ↗</a></p></main>
 <script>
-const $=id=>document.getElementById(id),form=$('form'),file=$('file'),send=$('send'),preview=$('preview'),result=$('result'),url='https://partlog-maintenance-sn.fikri-0347.chatgpt.site/api/log'
+const $=id=>document.getElementById(id),form=$('form'),file=$('file'),send=$('send'),preview=$('preview'),result=$('result'),url='https://partlog.nardyace.workers.dev/api/log'
 let id=crypto.randomUUID(),upload=''
 const parts=$('parts')
 function renumber(){
@@ -62,6 +62,11 @@ $('add').onclick=addPart
 function dates(){form.elements.date.value=form.elements.date.max=new Date(Date.now()+25200000).toISOString().slice(0,10);parts.replaceChildren();addPart()}
 dates()
 let session='',timer
+fetch(url+'?public=1',{cache:'no-store',credentials:'omit'}).then(r=>r.json()).then(data=>{
+ if(!data.ready)throw Error()
+ $('connection').textContent='● Terhubung ke Cloudflare'
+ $('connection').className='ok'
+}).catch(()=>{$('connection').textContent='Koneksi ke Cloudflare belum terkonfirmasi. Periksa jaringan dan muat ulang.'})
 function closeGate(){
  clearTimeout(timer);session='';form.reset();dates();preview.hidden=true;preview.removeAttribute('src');upload='';id=crypto.randomUUID()
  send.disabled=true;result.textContent='';$('success').hidden=true;$('work').hidden=true;$('gate').hidden=false;$('err').textContent=''
@@ -85,7 +90,7 @@ file.onchange=async()=>{
  send.disabled=true;upload='';preview.hidden=true;result.textContent=''
  const f=file.files[0];if(!f)return
  file.disabled=true;const src=URL.createObjectURL(f)
- try{const img=new Image();img.src=src;await img.decode();const scale=Math.min(1,1400/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(img.width*scale));c.height=Math.max(1,Math.round(img.height*scale));const ctx=c.getContext('2d');ctx.fillStyle='white';ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(img,0,0,c.width,c.height);upload=c.toDataURL('image/jpeg',.8);if(upload.length>2900000)throw Error();preview.src=upload;preview.hidden=false;send.disabled=false}
+ try{const img=new Image();img.src=src;await img.decode();const scale=Math.min(1,1120/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(img.width*scale));c.height=Math.max(1,Math.round(img.height*scale));const ctx=c.getContext('2d');ctx.fillStyle='white';ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(img,0,0,c.width,c.height);for(const quality of [.78,.68,.56,.44,.32,.22]){upload=c.toDataURL('image/jpeg',quality);if(upload.length<=340000)break}if(upload.length>340000)throw Error();preview.src=upload;preview.hidden=false;send.disabled=false}
  catch{upload='';result.textContent='Foto tidak terbaca atau terlalu besar. Pilih foto lain.'}
  finally{file.disabled=false;URL.revokeObjectURL(src)}
 }
