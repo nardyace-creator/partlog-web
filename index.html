@@ -18,8 +18,9 @@
 <label>Tanggal *<input type="date" name="date" required></label>
 <label>Teknisi *<input name="tech" required maxlength="100" placeholder="Nama teknisi"></label>
 <label>Sektor *<select required name="sector"><option value="">Pilih sektor</option><option value="1">Sektor 1</option><option value="2">Sektor 2</option><option value="3">Sektor 3</option><option value="4">Sektor 4</option><option value="5">Sektor 5</option><option value="6">Sektor 6</option><option value="7">Sektor 7</option><option value="8">Sektor 8</option><option value="9">Sektor 9</option><option value="10">Sektor 10</option><option value="11">Sektor 11</option></select></label>
-<label>Area *<select required name="area"><option value="">Pilih area</option><option>Packaging</option><option>Processing</option></select></label>
+<label>Line *<input name="line" required maxlength="100" pattern=".*\S.*" placeholder="Contoh: 01 atau 2A"></label>
 <label>Nama mesin *<input name="machine" required maxlength="100" placeholder="Contoh: Mixer 01"></label>
+<label>Area *<select required name="area"><option value="">Pilih area</option><option>Packaging</option><option>Processing</option></select></label>
 <label class="cause">Root Cause (Akar Penyebab) *<textarea name="rootCause" required maxlength="500" placeholder="Contoh: Seal aus akibat gesekan"></textarea></label>
 </div></section>
 <section><h2><b>02</b> Part yang diganti</h2>
@@ -97,7 +98,7 @@ form.onsubmit=async e=>{
  send.disabled=file.disabled=true;result.textContent='Menyimpan…'
  try{const res=await fetch(url,{method:'POST',credentials:'omit',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify(data)})
  if(res.status===401){closeGate();$('err').textContent='Sesi berakhir. Silakan masuk kembali.';return}
- if(!res.ok){result.textContent=res.status===409?'Nomor catatan sudah ada. Hubungi SPV untuk memastikan data tersimpan.':res.status===400?'Periksa tanggal, Root Cause, nama dan jumlah part.':'Gagal menyimpan. Periksa foto dan koneksi.';return}
+ if(!res.ok){result.textContent=res.status===409?'Nomor catatan sudah ada. Hubungi SPV untuk memastikan data tersimpan.':res.status===400?'Periksa tanggal, line, Root Cause, nama dan jumlah part.':'Gagal menyimpan. Periksa foto dan koneksi.';return}
  if(!(await res.json()).saved)throw Error()
  form.reset();dates();preview.hidden=true;preview.removeAttribute('src');upload='';id=crypto.randomUUID();result.textContent='';$('success').hidden=false;scrollTo(0,0)
  }catch{result.textContent='Penyimpanan belum terkonfirmasi. Coba lagi tanpa memuat ulang halaman.'}
