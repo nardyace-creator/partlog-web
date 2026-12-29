@@ -16,14 +16,14 @@
 .plTile.large img{height:auto;max-height:60vh;object-fit:contain}
 .plHelp{color:#51647a;font-size:13px;line-height:1.45}
 </style>
-<header><nav><strong><span>⬡</span> Part<span>Log</span></strong><a href="https://partlog-spv.nardyace.workers.dev/">Masuk SPV ↗</a></nav></header>
+<header><nav><strong><span>⬡</span> Part<span>Log</span></strong></nav></header>
 <main>
-<form id="gate" method="post"><section><small>MAINTENANCE · MTC</small><p role="status" id="connection" style="font-size:13px">Memeriksa koneksi…</p>
-<h1>Masuk sebagai teknisi</h1>
-<p>Masukkan PIN MTC untuk mencatat penggantian part dan mengunggah foto.</p>
-<label>PIN MTC<input id="pin" type="password" autocomplete="off" inputmode="numeric" pattern="[0-9]{10}" maxlength="10" minlength="10" placeholder="10 digit" required></label>
-<button id="enter">Masuk MTC</button><p role="alert" id="err"></p>
-<a href="https://partlog-spv.nardyace.workers.dev/">Masuk SPV · Unduh Excel ↗</a></section></form>
+<form id="gate" method="post"><section><small>AKSES PARTLOG</small><p role="status" id="connection" style="font-size:13px">Memeriksa koneksi…</p>
+<h1>Masuk ke PartLog</h1>
+<p>Masukkan PIN teknisi atau SPV.</p>
+<label>PIN<input id="pin" type="password" autocomplete="off" inputmode="numeric" pattern="[0-9]{8}([0-9]{2})?" maxlength="10" placeholder="8 atau 10 digit" required></label>
+<button id="enter">Masuk</button><p role="alert" id="err"></p>
+</section></form>
 <div hidden id="work"><button type="button" id="out">Keluar</button><p></p><small>MAINTENANCE · TEKNISI</small><h1>Catat penggantian part</h1>
 <p>Tambahkan semua part untuk satu pekerjaan pada mesin yang sama. Kolom bertanda * wajib diisi.</p>
 <p id="state" role="status">Memeriksa koneksi…</p>
@@ -66,7 +66,7 @@
 <label>Ambil atau pilih foto<input type="file" id="file" required accept="image/*"></label><p role="status" class="ok" id="proofInfo" hidden></p><img hidden id="preview" alt="Foto bukti serah terima produksi">
 <p>Pastikan data benar sebelum mengirim. Hanya SPV yang dapat melihat dan mengoreksi catatan.</p><p id="result" role="alert"></p>
 <button id="send" disabled>Simpan catatan</button></section></form>
-</div><p style="text-align:center"><a href="https://partlog.nardyace.workers.dev/">Buka aplikasi langsung ↗</a></p></main>
+</div><p hidden id="fallback" style="text-align:center"><a href="https://partlog.nardyace.workers.dev/">Buka aplikasi langsung ↗</a></p></main>
 <script>
 function jpegBytes(data){
  return (data.length-23)*3/4-(data.endsWith('==')?2:data.endsWith('=')?1:0)
@@ -125,23 +125,44 @@ fetch(url+'?public=1',{cache:'no-store',credentials:'omit'}).then(r=>r.json()).t
  if(!data.ready)throw Error()
  $('connection').textContent='● Terhubung ke Cloudflare'
  $('connection').className='ok'
-}).catch(()=>{$('connection').textContent='Koneksi ke Cloudflare belum terkonfirmasi. Periksa jaringan dan muat ulang.'})
+}).catch(()=>{$('fallback').hidden=false;$('connection').textContent='Koneksi ke Cloudflare belum terkonfirmasi. Periksa jaringan dan muat ulang.'})
+function enterSupervisor(ticket){
+ const bridge=document.createElement('form'),field=document.createElement('input')
+ bridge.method='post';bridge.action='https://partlog-spv.nardyace.workers.dev/api/log?enter=1'
+ field.type='hidden';field.name='ticket';field.value=ticket
+ bridge.append(field);document.body.append(bridge);bridge.submit();bridge.remove()
+}
+let delay,attempt=0
+const pinInput=$('pin')
+pinInput.oninput=()=>{
+ clearTimeout(delay);attempt++;$('err').textContent='';$('enter').disabled=false;$('enter').textContent='Masuk'
+ pinInput.value=pinInput.value.replace(/[^0-9]/g,'')
+ if(pinInput.validity.valid)delay=setTimeout(()=>$('gate').requestSubmit(),pinInput.value.length===8?1500:250)
+}
 function closeGate(){
+ clearTimeout(delay);attempt++;pinInput.value='';$('enter').disabled=false;$('enter').textContent='Masuk'
  clearTimeout(timer);session='';form.reset();clearExtras();dates();preview.hidden=true;$('proofInfo').hidden=true;preview.removeAttribute('src');upload='';id=crypto.randomUUID()
  send.disabled=true;result.textContent='';$('success').hidden=true;$('work').hidden=true;$('gate').hidden=false;$('err').textContent=''
 }
 function post(action,data){return fetch(url+action,{method:'POST',credentials:'omit',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify(data)})}
 $('gate').onsubmit=async e=>{
- e.preventDefault();$('enter').disabled=true;$('err').textContent=''
+ e.preventDefault();clearTimeout(delay)
+ if($('enter').disabled)return
+ const n=++attempt
+ $('enter').textContent='Memeriksa…';$('enter').disabled=true;$('err').textContent=''
  try{
-  const res=await post('?unlock=1',{mode:'MTC',pin:$('pin').value})
-  if(!res.ok){$('err').textContent=res.status===429?'Terlalu banyak percobaan. Coba lagi dalam 10 menit.':res.status===401?'PIN MTC salah.':'Tidak bisa masuk. Coba lagi.';return}
+  const res=await post('?unlock=1',{pin:pinInput.value})
+  if(n!==attempt)return
+  if(!res.ok){$('err').textContent=res.status===429?'Terlalu banyak percobaan. Coba lagi dalam 10 menit.':res.status===401?'Periksa kembali PIN atau lanjutkan hingga 10 digit.':'Tidak bisa masuk. Coba lagi.';return}
   const data=await res.json()
+  if(n!==attempt)return
+  pinInput.value='';$('fallback').hidden=true
+  if(data.ticket)return enterSupervisor(data.ticket)
   if(data.role!=='Teknisi'||!data.token)throw Error()
   session=data.token;timer=setTimeout(closeGate,Math.max(0,data.expires-Date.now()))
   $('gate').hidden=true;$('work').hidden=false;form.hidden=false;$('state').className='ok';$('state').textContent='● Terhubung sebagai MTC'
- }catch{$('err').textContent='Koneksi gagal. Silakan buka aplikasi langsung.'}
- finally{$('pin').value='';$('enter').disabled=false}
+ }catch{if(n!==attempt)return;$('fallback').hidden=false;$('err').textContent='Koneksi gagal. Silakan buka aplikasi langsung.'}
+ finally{if(n===attempt){$('enter').textContent='Masuk';$('enter').disabled=false}}
 }
 $('out').onclick=()=>{post('?logout=1',{session}).catch(()=>{});closeGate()}
 window.addEventListener('pagehide',closeGate)
