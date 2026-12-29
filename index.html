@@ -1,0 +1,60 @@
+<!doctype html><html lang="id"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>PartLog · Catat penggantian part</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f6fa;color:#13233a;font:15px system-ui,sans-serif}header{background:#122137;color:white}nav,main{max-width:820px;margin:auto;padding:20px}nav{display:flex;align-items:center;justify-content:space-between}strong{font-size:25px;letter-spacing:-1px}strong span{color:#ff883e}nav a{color:white;font-weight:600;text-decoration:none;border:1px solid #748198;border-radius:8px;padding:9px 14px;font-size:13px}small{color:#a34a14;letter-spacing:2px;font-weight:700}h1{margin:6px 0;font-size:clamp(24px,4vw,32px);letter-spacing:-1px}p{color:#50627a;line-height:1.6;margin:8px 0}section{background:white;padding:22px;border:1px solid #dde4ec;border-radius:15px;margin:17px 0}h2{font-size:18px;margin:0 0 18px}b{color:#b1490f;background:#fff0e3;padding:5px 9px;border-radius:7px;margin-right:8px;font-size:14px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}label{display:grid;gap:7px;font-weight:600;font-size:14px;min-width:0}input,select,textarea,button{width:100%;min-width:0;padding:11px;border:1px solid #ced8e4;border-radius:8px;background:white;color:inherit;font:16px system-ui}textarea{resize:vertical}button{background:#ff833e;font-weight:700;border:none;cursor:pointer;padding:15px}button:disabled{background:#dae2ed;color:#617188;cursor:default}img{width:100%;max-height:280px;object-fit:contain}a{color:#20538c}#state{font-size:13px}#result{font-weight:600;color:#ac4215}.ok{color:#08724e!important}input[type=file]{border:1px dashed #94a6be;background:#f3f7fc;font-size:14px}#success{padding:18px;background:#def6f0;border-radius:10px;color:#166653}main{padding-bottom:60px}@media(max-width:570px){.grid{grid-template-columns:1fr}section{padding:17px}main,nav{padding:16px}}
+</style>
+<header><nav><strong><span>⬡</span> Part<span>Log</span></strong><a href="https://partlog-maintenance-sn.fikri-0347.chatgpt.site/signin-with-chatgpt?return_to=%2F">Masuk SPV ↗</a></nav></header>
+<main><small>MAINTENANCE · TEKNISI</small><h1>Catat penggantian part</h1>
+<p>Isi satu catatan untuk setiap jenis part. Kolom bertanda * wajib diisi.</p>
+<p id="state" role="status">Memeriksa koneksi…</p>
+<p id="success" hidden role="status">Catatan dan foto berhasil disimpan.</p>
+<form id="form" method="post"><section><h2><b>01</b> Lokasi dan mesin</h2><div class="grid">
+<label>Tanggal *<input type="date" name="date" required></label>
+<label>Teknisi *<input name="tech" required maxlength="100" placeholder="Nama teknisi"></label>
+<label>Sektor *<select required name="sector"><option value="">Pilih sektor</option><option value="1">Sektor 1</option><option value="2">Sektor 2</option><option value="3">Sektor 3</option><option value="4">Sektor 4</option><option value="5">Sektor 5</option><option value="6">Sektor 6</option><option value="7">Sektor 7</option><option value="8">Sektor 8</option><option value="9">Sektor 9</option><option value="10">Sektor 10</option><option value="11">Sektor 11</option></select></label>
+<label>Area *<select required name="area"><option value="">Pilih area</option><option>Packaging</option><option>Processing</option></select></label>
+<label>Nama mesin *<input name="machine" required maxlength="100" placeholder="Contoh: Mixer 01"></label>
+<label>Jenis pekerjaan *<select name="type" required><option>Korektif</option><option>Preventif</option><option>Prediktif</option><option>Modifikasi</option></select></label>
+</div></section>
+<section><h2><b>02</b> Detail penggantian</h2><div class="grid">
+<label>Nama part *<input name="part" required maxlength="100" placeholder="Contoh: Bearing"></label>
+<label>Nomor part<input name="code" maxlength="100" placeholder="Contoh: 6004"></label>
+<label>Jumlah *<input name="qty" required value="1" min="1" max="1000000000000" type="number"></label>
+<label>Satuan *<select name="unit" required><option>pcs</option><option>set</option><option>unit</option><option>meter</option><option>liter</option><option>kg</option><option>roll</option><option>pasang</option></select></label>
+<label>Total biaya (Rp)<input type="number" name="cost" min="0" max="1000000000000" placeholder="0"></label>
+<label>Downtime (menit)<input type="number" name="minutes" min="0" max="1000000000000" placeholder="0"></label>
+<label>Pemeriksaan berikutnya<input type="date" name="due"></label>
+<label>Penyebab dan tindakan<textarea name="note" maxlength="500"></textarea></label>
+</div></section>
+<section><h2><b>03</b> Foto penggantian *</h2>
+<label>Ambil atau pilih foto<input type="file" id="file" required accept="image/*"></label><img hidden id="preview" alt="Foto part">
+<p>Pastikan data benar sebelum mengirim. Hanya SPV yang dapat melihat dan mengoreksi catatan.</p><p id="result" role="alert"></p>
+<button id="send" disabled>Simpan catatan</button></section></form>
+<p><a href="https://partlog-maintenance-sn.fikri-0347.chatgpt.site/">Buka aplikasi langsung ↗</a></p></main>
+<script>
+const $=id=>document.getElementById(id),form=$('form'),file=$('file'),send=$('send'),preview=$('preview'),result=$('result'),url='https://partlog-maintenance-sn.fikri-0347.chatgpt.site/api/log'
+let id=crypto.randomUUID(),upload=''
+function dates(){form.elements.date.value=form.elements.date.max=new Date(Date.now()+25200000).toISOString().slice(0,10);form.elements.due.min=form.elements.date.value}
+dates();form.elements.date.onchange=()=>form.elements.due.min=form.elements.date.value
+fetch(url+'?public',{credentials:'omit'}).then(r=>r.json()).then(x=>{if(!x.ready)throw Error();$('state').textContent='● Terhubung ke PartLog';$('state').className='ok'}).catch(()=>{$('state').textContent='Koneksi belum terkonfirmasi. Gunakan tautan aplikasi langsung di bawah jika diperlukan.'})
+file.onchange=async()=>{
+ send.disabled=true;upload='';preview.hidden=true;result.textContent=''
+ const f=file.files[0];if(!f)return
+ file.disabled=true;const src=URL.createObjectURL(f)
+ try{const img=new Image();img.src=src;await img.decode();const scale=Math.min(1,1400/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(img.width*scale));c.height=Math.max(1,Math.round(img.height*scale));const ctx=c.getContext('2d');ctx.fillStyle='white';ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(img,0,0,c.width,c.height);upload=c.toDataURL('image/jpeg',.8);if(upload.length>2900000)throw Error();preview.src=upload;preview.hidden=false;send.disabled=false}
+ catch{upload='';result.textContent='Foto tidak terbaca atau terlalu besar. Pilih foto lain.'}
+ finally{file.disabled=false;URL.revokeObjectURL(src)}
+}
+form.oninput=()=>$('success').hidden=true
+form.onsubmit=async e=>{
+ e.preventDefault();if(!upload||send.disabled)return
+ const data={...Object.fromEntries(new FormData(form)),id,rev:0,upload}
+ for(const k of ['qty','cost','minutes'])data[k]=Number(data[k])
+ send.disabled=file.disabled=true;result.textContent='Menyimpan…'
+ try{const res=await fetch(url,{method:'POST',credentials:'omit',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify(data)})
+ if(!res.ok){result.textContent=res.status===409?'Nomor catatan sudah ada. Hubungi SPV untuk memastikan data tersimpan.':res.status===400?'Periksa isian dan tanggal.':'Gagal menyimpan. Periksa foto dan koneksi.';return}
+ if(!(await res.json()).saved)throw Error()
+ form.reset();dates();preview.hidden=true;preview.removeAttribute('src');upload='';id=crypto.randomUUID();result.textContent='';$('success').hidden=false;scrollTo(0,0)
+ }catch{result.textContent='Penyimpanan belum terkonfirmasi. Coba lagi tanpa memuat ulang halaman.'}
+ finally{file.disabled=false;send.disabled=!upload}
+}
+</script></html>
