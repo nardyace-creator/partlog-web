@@ -30,9 +30,11 @@
 <p id="success" hidden role="status">Catatan dan foto berhasil disimpan.</p>
 <form id="form" method="post" hidden><section><h2><b>01</b> Lokasi dan mesin</h2><div class="grid">
 <label>Tanggal *<input type="date" name="date" required></label>
-<label>Teknisi 1 *<input name="tech" required maxlength="100" pattern=".*\S.*" placeholder="Nama teknisi"></label>
-<label>Teknisi 2 (opsional)<input name="tech2" maxlength="100" placeholder="Nama teknisi kedua"></label>
-<label>Teknisi 3 (opsional)<input name="tech3" maxlength="100" placeholder="Nama teknisi ketiga"></label>
+<label>Cari teknisi (opsional)<input id="teamSearch" type="search" placeholder="Nama atau NIK" autocomplete="off"></label>
+<label>Teknisi 1 *<select name="tech" required></select></label>
+<label>Teknisi 2 (opsional)<select name="tech2"></select></label>
+<label>Teknisi 3 (opsional)<select name="tech3"></select></label>
+<div id="matches" role="status" style="grid-column:1/-1" hidden></div>
 <label>Jam mulai *<input type="time" name="startTime" required></label>
 <label>Jam selesai *<input type="time" name="endTime" required></label>
 <div style="grid-column:1/-1;font-size:14px;color:#456180" id="timeInfo" role="status"></div>
@@ -123,6 +125,28 @@ function addPart(){
  if(parts.children.length>1)row.querySelector('input').focus()
 }
 $('add').onclick=addPart
+let roster=[]
+const pickers=['tech','tech2','tech3'].map(k=>form.elements[k])
+const teamSearch=$('teamSearch')
+function renderTeam(clear=false){
+ const term=teamSearch.value.trim().toUpperCase()
+ const names=pickers.map(p=>clear?'':p.value)
+ const matches=roster.filter(t=>t.name.includes(term)||t.nik.includes(term))
+ $('matches').hidden=!term
+ $('matches').textContent=!term?'':matches.length?matches.length+' hasil. Pilih nama di kolom teknisi.':'Tidak ditemukan. Coba nama atau NIK lain.'
+ pickers.forEach((p,i)=>{
+  const current=names[i]
+  p.replaceChildren(new Option(i?'Tidak ada':'Pilih teknisi',''))
+  for(const t of roster){
+   if(current!==t.name&&(!matches.includes(t)||names.includes(t.name)))continue
+   p.add(new Option(t.name+' · '+t.nik,t.name))
+  }
+  p.value=current
+ })
+}
+teamSearch.oninput=()=>renderTeam()
+teamSearch.onkeydown=e=>{if(e.key==='Enter')e.preventDefault()}
+for(const p of pickers)p.onchange=()=>{teamSearch.value='';renderTeam()}
 function showTime(){
  const a=form.elements.startTime,b=form.elements.endTime
  $('timeInfo').textContent=!a.value||!b.value?'Jika melewati tengah malam, gunakan tanggal mulai pekerjaan.':
@@ -130,7 +154,7 @@ function showTime(){
  'Durasi pengerjaan: '+((b.valueAsNumber-a.valueAsNumber)/60000+1440)%1440+' menit'+(b.value<a.value?' · Selesai hari berikutnya':'')
 }
 form.elements.startTime.oninput=form.elements.endTime.oninput=showTime
-function dates(){showTime();form.elements.date.value=form.elements.date.max=new Date(Date.now()+25200000).toISOString().slice(0,10);parts.replaceChildren();addPart()}
+function dates(){renderTeam(true);showTime();form.elements.date.value=form.elements.date.max=new Date(Date.now()+25200000).toISOString().slice(0,10);parts.replaceChildren();addPart()}
 dates()
 let session='',timer
 fetch(url+'?public=1',{cache:'no-store',credentials:'omit'}).then(r=>r.json()).then(data=>{
@@ -152,6 +176,7 @@ pinInput.oninput=()=>{
  if(pinInput.validity.valid)delay=setTimeout(()=>$('gate').requestSubmit(),pinInput.value.length===8?1500:250)
 }
 function closeGate(){
+ roster=[];
  clearTimeout(delay);attempt++;pinInput.value='';$('enter').disabled=false;$('enter').textContent='Masuk'
  clearTimeout(timer);session='';form.reset();clearExtras();dates();preview.hidden=true;$('proofInfo').hidden=true;preview.removeAttribute('src');upload='';id=crypto.randomUUID()
  send.disabled=true;result.textContent='';$('success').hidden=true;$('work').hidden=true;$('gate').hidden=false;$('err').textContent=''
@@ -171,6 +196,8 @@ $('gate').onsubmit=async e=>{
   pinInput.value='';$('fallback').hidden=true
   if(data.ticket)return enterSupervisor(data.ticket)
   if(data.role!=='Teknisi'||!data.token)throw Error()
+  if(!data.technicians?.length)throw Error()
+  roster=data.technicians;renderTeam(true)
   session=data.token;timer=setTimeout(closeGate,Math.max(0,data.expires-Date.now()))
   $('gate').hidden=true;$('work').hidden=false;form.hidden=false;$('state').className='ok';$('state').textContent='● Terhubung sebagai MTC'
  }catch{if(n!==attempt)return;$('fallback').hidden=false;$('err').textContent='Koneksi gagal. Silakan buka aplikasi langsung.'}
@@ -237,7 +264,7 @@ file.onchange=async()=>{
 form.oninput=()=>$('success').hidden=true
 form.onsubmit=async e=>{
  e.preventDefault();if(!upload||send.disabled)return
- const data={...Object.fromEntries(new FormData(form)),id,rev:0,upload,session,...extras}
+ const data={...Object.fromEntries(new FormData(form)),roster:true,id,rev:0,upload,session,...extras}
  const names=[data.tech,data.tech2,data.tech3].map(v=>v.trim().replace(/\s+/g,' ').toLowerCase()).filter(Boolean)
  if(new Set(names).size!==names.length){result.textContent=('Nama teknisi tidak boleh sama.');return}
  if(Boolean(data.startTime)!==Boolean(data.endTime)){result.textContent=('Lengkapi jam mulai dan selesai.');return}
