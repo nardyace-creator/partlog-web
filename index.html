@@ -30,7 +30,12 @@
 <p id="success" hidden role="status">Catatan dan foto berhasil disimpan.</p>
 <form id="form" method="post" hidden><section><h2><b>01</b> Lokasi dan mesin</h2><div class="grid">
 <label>Tanggal *<input type="date" name="date" required></label>
-<label>Teknisi *<input name="tech" required maxlength="100" placeholder="Nama teknisi"></label>
+<label>Teknisi 1 *<input name="tech" required maxlength="100" pattern=".*\S.*" placeholder="Nama teknisi"></label>
+<label>Teknisi 2 (opsional)<input name="tech2" maxlength="100" placeholder="Nama teknisi kedua"></label>
+<label>Teknisi 3 (opsional)<input name="tech3" maxlength="100" placeholder="Nama teknisi ketiga"></label>
+<label>Jam mulai *<input type="time" name="startTime" required></label>
+<label>Jam selesai *<input type="time" name="endTime" required></label>
+<div style="grid-column:1/-1;font-size:14px;color:#456180" id="timeInfo" role="status"></div>
 <label>Sektor *<select required name="sector"><option value="">Pilih sektor</option><option value="1">Sektor 1</option><option value="2">Sektor 2</option><option value="3">Sektor 3</option><option value="4">Sektor 4</option><option value="5">Sektor 5</option><option value="6">Sektor 6</option><option value="7">Sektor 7</option><option value="8">Sektor 8</option><option value="9">Sektor 9</option><option value="10">Sektor 10</option><option value="11">Sektor 11</option></select></label>
 <label>Line *<input name="line" required maxlength="100" pattern=".*\S.*" placeholder="Contoh: 01 atau 2A"></label>
 <label>Nama mesin *<input name="machine" required maxlength="100" placeholder="Contoh: Mixer 01"></label>
@@ -118,7 +123,14 @@ function addPart(){
  if(parts.children.length>1)row.querySelector('input').focus()
 }
 $('add').onclick=addPart
-function dates(){form.elements.date.value=form.elements.date.max=new Date(Date.now()+25200000).toISOString().slice(0,10);parts.replaceChildren();addPart()}
+function showTime(){
+ const a=form.elements.startTime,b=form.elements.endTime
+ $('timeInfo').textContent=!a.value||!b.value?'Jika melewati tengah malam, gunakan tanggal mulai pekerjaan.':
+ a.value===b.value?'Jam mulai dan selesai tidak boleh sama.':
+ 'Durasi pengerjaan: '+((b.valueAsNumber-a.valueAsNumber)/60000+1440)%1440+' menit'+(b.value<a.value?' · Selesai hari berikutnya':'')
+}
+form.elements.startTime.oninput=form.elements.endTime.oninput=showTime
+function dates(){showTime();form.elements.date.value=form.elements.date.max=new Date(Date.now()+25200000).toISOString().slice(0,10);parts.replaceChildren();addPart()}
 dates()
 let session='',timer
 fetch(url+'?public=1',{cache:'no-store',credentials:'omit'}).then(r=>r.json()).then(data=>{
@@ -226,6 +238,10 @@ form.oninput=()=>$('success').hidden=true
 form.onsubmit=async e=>{
  e.preventDefault();if(!upload||send.disabled)return
  const data={...Object.fromEntries(new FormData(form)),id,rev:0,upload,session,...extras}
+ const names=[data.tech,data.tech2,data.tech3].map(v=>v.trim().replace(/\s+/g,' ').toLowerCase()).filter(Boolean)
+ if(new Set(names).size!==names.length){result.textContent=('Nama teknisi tidak boleh sama.');return}
+ if(Boolean(data.startTime)!==Boolean(data.endTime)){result.textContent=('Lengkapi jam mulai dan selesai.');return}
+ if(data.startTime&&data.startTime===data.endTime){result.textContent=('Jam mulai dan selesai tidak boleh sama.');return}
  data.parts=Array.from(parts.children,row=>({part:row.querySelector('input').value.trim(),qty:Number(row.querySelector('input[type=number]').value),unit:row.querySelector('select').value}))
  if(!data.rootCause.trim()){result.textContent='Isi Root Cause sebelum menyimpan.';form.elements.rootCause.focus();return}
  disableExtras(true);send.disabled=file.disabled=true;result.textContent='Menyimpan…'
