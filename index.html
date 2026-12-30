@@ -1,4 +1,4 @@
-<!doctype html><html lang="id"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>PartLog · Catat penggantian part</title>
+<!doctype html><html lang="id"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>PartLog · Catat pekerjaan mesin</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f4f6fa;color:#13233a;font:15px system-ui,sans-serif}header{background:#122137;color:white}nav,main{max-width:820px;margin:auto;padding:20px}nav{display:flex;align-items:center;justify-content:space-between}strong{font-size:25px;letter-spacing:-1px}strong span{color:#ff883e}nav a{color:white;font-weight:600;text-decoration:none;border:1px solid #748198;border-radius:8px;padding:9px 14px;font-size:13px}small{color:#a34a14;letter-spacing:2px;font-weight:700}h1{margin:6px 0;font-size:clamp(24px,4vw,32px);letter-spacing:-1px}p{color:#50627a;line-height:1.6;margin:8px 0}section{background:white;padding:22px;border:1px solid #dde4ec;border-radius:15px;margin:17px 0}h2{font-size:18px;margin:0 0 18px}b{color:#b1490f;background:#fff0e3;padding:5px 9px;border-radius:7px;margin-right:8px;font-size:14px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}label{display:grid;gap:7px;font-weight:600;font-size:14px;min-width:0}input,select,textarea,button{width:100%;min-width:0;padding:11px;border:1px solid #ced8e4;border-radius:8px;background:white;color:inherit;font:16px system-ui}textarea{resize:vertical}button{background:#ff833e;font-weight:700;border:none;cursor:pointer;padding:15px}button:disabled{background:#dae2ed;color:#617188;cursor:default}img{width:100%;max-height:280px;object-fit:contain}a{color:#20538c}#state{font-size:13px}#result{font-weight:600;color:#ac4215}.ok{color:#08724e!important}input[type=file]{border:1px dashed #94a6be;background:#f3f7fc;font-size:14px}#success{padding:18px;background:#def6f0;border-radius:10px;color:#166653}main{padding-bottom:60px}@media(max-width:570px){.grid{grid-template-columns:1fr}section{padding:17px}main,nav{padding:16px}}
 #gate{max-width:450px;margin:5vh auto}#gate input{text-align:center;font-size:21px;letter-spacing:5px}#gate button{margin-top:16px}#gate h1{font-size:25px}#gate p{font-size:14px;margin-bottom:18px}#out{max-width:125px;padding:8px 12px;font-size:14px;background:#e2eaf5}#gate a{display:block;text-align:center;margin-top:18px;font-weight:600}#err{color:#a53522}#gate input::placeholder{letter-spacing:1px;font-size:16px}.cause{grid-column:1/-1}.partline{display:grid;gap:12px;grid-template-columns:2fr 1fr 1fr 90px;align-items:end;padding:14px 0;border-top:1px solid #dce3ed}.partline .del{background:#fff1ef;color:#992e24;padding:12px;font-size:14px}.del:disabled{opacity:.35}#add{color:#194977;background:#eef5fd;border:1px dashed #99afc7;margin-top:6px;padding:12px}@media(max-width:580px){.partline{grid-template-columns:1fr 1fr 68px;gap:8px}.partline label:first-child{grid-column:1/-1}.partline .del{padding:12px 2px}.partline select{padding:11px 4px}}.plStage{min-width:0;padding:14px;border:1px solid #dce4ee;border-radius:12px;margin:12px 0;background:#f8fafd}
@@ -25,8 +25,8 @@
 <label>PIN<input id="pin" type="password" autocomplete="off" inputmode="numeric" pattern="[0-9]{8}([0-9]{2})?" maxlength="10" placeholder="8 atau 10 digit" required></label>
 <button id="enter">Masuk</button><p role="alert" id="err"></p>
 </section></form>
-<div hidden id="work"><button type="button" id="out">Keluar</button><p></p><small>MAINTENANCE · TEKNISI</small><h1>Catat penggantian part</h1>
-<p>Tambahkan semua part untuk satu pekerjaan pada mesin yang sama. Kolom bertanda * wajib diisi.</p>
+<div hidden id="work"><button type="button" id="out">Keluar</button><p></p><small>MAINTENANCE · TEKNISI</small><h1>Catat pekerjaan mesin</h1>
+<p>Tanpa part, pekerjaan dicatat sebagai Adjustment. Kolom bertanda * wajib diisi.</p>
 <p id="state" role="status">Memeriksa koneksi…</p>
 <p id="success" hidden role="status">Catatan dan foto berhasil disimpan.</p>
 <form id="form" method="post" hidden><section><h2><b>01</b> Lokasi dan mesin</h2><div class="grid">
@@ -45,7 +45,8 @@
 <label>Area *<select required name="area"><option value="">Pilih area</option><option>Packaging</option><option>Processing</option></select></label>
 <label class="cause">Root Cause (Akar Penyebab) *<textarea name="rootCause" required maxlength="500" placeholder="Contoh: Seal aus akibat gesekan"></textarea></label>
 </div></section>
-<section><h2><b>02</b> Part yang diganti</h2>
+<section><h2><b>02</b> Part yang diganti (opsional)</h2>
+<p id="jobType" role="status"></p>
 <div id="parts"></div>
 <template id="item"><div class="partline">
 <label><span>Nama part *</span><input required maxlength="100" pattern=".*\S.*" placeholder="Contoh: Bearing"></label>
@@ -70,7 +71,7 @@
 <p id="extraStatus" role="status"></p>
 </section>
 <section><h2><b>04</b> Foto bukti serah terima produksi *</h2>
-<p>Satu foto untuk seluruh part. Ukuran otomatis diperkecil hingga maksimal 120 KB.</p>
+<p>Satu foto untuk setiap laporan. Ukuran otomatis diperkecil hingga maksimal 120 KB.</p>
 <label>Ambil atau pilih foto<input type="file" id="file" required accept="image/*"></label><p role="status" class="ok" id="proofInfo" hidden></p><img hidden id="preview" alt="Foto bukti serah terima produksi">
 <p>Pastikan data benar sebelum mengirim. Hanya SPV yang dapat melihat dan mengoreksi catatan.</p><p id="result" role="alert"></p>
 <button id="send" disabled>Simpan catatan</button></section></form>
@@ -114,16 +115,17 @@ function renumber(){
  Array.from(parts.children).forEach((row,i)=>{
   row.querySelector('span').textContent='Nama part '+(i+1)+' *'
   const del=row.querySelector('.del')
-  del.disabled=parts.children.length===1
+  del.disabled=false
   del.setAttribute('aria-label','Hapus part '+(i+1))
  })
+ $('jobType').textContent=parts.children.length?'Penggantian part · Hapus semua baris jika hanya adjustment.':'Adjustment · Jika ada part yang diganti, pilih Tambah part.'
  $('add').disabled=parts.children.length>=100
 }
 function addPart(){
  const row=$('item').content.firstElementChild.cloneNode(true)
- row.querySelector('.del').onclick=()=>{if(parts.children.length>1){row.remove();renumber()}}
+ row.querySelector('.del').onclick=()=>{row.remove();renumber()}
  parts.append(row);renumber()
- if(parts.children.length>1)row.querySelector('input').focus()
+ row.querySelector('input').focus()
 }
 $('add').onclick=addPart
 let roster=[]
@@ -159,7 +161,7 @@ function showTime(){
  'Durasi pengerjaan: '+((b.valueAsNumber-a.valueAsNumber)/60000+1440)%1440+' menit'+(b.value<a.value?' · Selesai hari berikutnya':'')
 }
 form.elements.startTime.oninput=form.elements.endTime.oninput=showTime
-function dates(){renderTeam(true);showTime();form.elements.date.value=form.elements.date.max=new Date(Date.now()+25200000).toISOString().slice(0,10);parts.replaceChildren();addPart()}
+function dates(){renderTeam(true);showTime();form.elements.date.value=form.elements.date.max=new Date(Date.now()+25200000).toISOString().slice(0,10);parts.replaceChildren();renumber()}
 dates()
 let session='',timer
 fetch(url+'?public=1',{cache:'no-store',credentials:'omit'}).then(r=>r.json()).then(data=>{
