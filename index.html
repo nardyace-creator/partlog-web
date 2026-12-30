@@ -15,6 +15,7 @@
 .plTile img{display:block;width:100%;height:94px;max-height:none;border-radius:8px;object-fit:cover}
 .plTile.large img{height:auto;max-height:60vh;object-fit:contain}
 .plHelp{color:#51647a;font-size:13px;line-height:1.45}
+.nikInfo{color:#145d55;font-weight:700;font-variant-numeric:tabular-nums}
 </style>
 <header><nav><strong><span>⬡</span> Part<span>Log</span></strong></nav></header>
 <main>
@@ -31,9 +32,9 @@
 <form id="form" method="post" hidden><section><h2><b>01</b> Lokasi dan mesin</h2><div class="grid">
 <label>Tanggal *<input type="date" name="date" required></label>
 <label>Cari teknisi (opsional)<input id="teamSearch" type="search" placeholder="Nama atau NIK" autocomplete="off"></label>
-<label>Teknisi 1 *<select name="tech" required></select></label>
-<label>Teknisi 2 (opsional)<select name="tech2"></select></label>
-<label>Teknisi 3 (opsional)<select name="tech3"></select></label>
+<label>Teknisi 1 *<select name="tech" required></select><span class="nikInfo" aria-live="polite" hidden></span></label>
+<label>Teknisi 2 (opsional)<select name="tech2"></select><span class="nikInfo" aria-live="polite" hidden></span></label>
+<label>Teknisi 3 (opsional)<select name="tech3"></select><span class="nikInfo" aria-live="polite" hidden></span></label>
 <div id="matches" role="status" style="grid-column:1/-1" hidden></div>
 <label>Jam mulai *<input type="time" name="startTime" required></label>
 <label>Jam selesai *<input type="time" name="endTime" required></label>
@@ -142,6 +143,10 @@ function renderTeam(clear=false){
    p.add(new Option(t.name+' · '+t.nik,t.name))
   }
   p.value=current
+  const info=p.nextElementSibling
+  const nik=roster.find(t=>t.name===current)?.nik
+  info.hidden=!nik
+  info.textContent=nik?'NIK '+nik:''
  })
 }
 teamSearch.oninput=()=>renderTeam()
